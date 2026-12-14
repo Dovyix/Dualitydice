@@ -8,14 +8,14 @@ const SIGN={"+":'<svg viewBox="0 0 10 10" style="width:.8em;height:.8em"><path d
 function dieHTML(k,s,txt,w){const[x,y]=POS[s],u=`url(${IMG[s]})`;
  return `<div class="dw" style="--w:${w}px;--col:${KIND[k][1]}"><i class="ol" style="-webkit-mask-image:${u};mask-image:${u}"></i><b class="num" data-s="${s}" style="left:${x}%;top:${y}%;--fs:${FS[s]};--k:${SIGN[txt]?1:fitK(s,txt)}">${SIGN[txt]||txt}</b></div>`}
 const pdie=(k,s,w)=>`<div class="dw" style="--w:${w}px;--col:${KIND[k][1]}"><i class="ol" style="-webkit-mask-image:url(${PIMG[s]});mask-image:url(${PIMG[s]})"></i></div>`;
-function info(p){const hs=sz(p.hs),fs=sz(p.fs),h=n(p.h),f=n(p.f),md=n(p.mod)||0;
+function info(p){const hs=sz(p.hs),fs=sz(p.fs),h=n(p.h),f=n(p.f),md=n(p.mod)||0,rx=!!p.reaction;
  const A=(p.a||[]).map(e=>({s:sz(e.s),v:n(e.v)})),D=(p.d||[]).map(e=>({s:sz(e.s),v:n(e.v)})),sum=x=>x.reduce((t,e)=>t+e.v,0),sp=(k,v)=>`<span style="color:${KIND[k][1]}">${v}</span>`;
- return{hs,fs,h,f,A,D,total:h+f+md+sum(A)-sum(D),c:h==f?"#4ade80":h>f?KIND.h[1]:KIND.f[1],lab:h==f?"Critical Success!":"With "+(h>f?"Hope":"Fear"),
- bd:sp("h",h)+" + "+sp("f",f)+(md?` ${md>0?"+":"−"} ${Math.abs(md)}`:"")+A.map(e=>" + "+sp("a",e.v)).join("")+D.map(e=>" − "+sp("d",e.v)).join("")}}
+ return{rx,hs,fs,h,f,A,D,total:h+f+md+sum(A)-sum(D),c:rx?"#a283e0":h==f?"#4ade80":h>f?KIND.h[1]:KIND.f[1],lab:rx?"Reaction Roll":h==f?"Critical Success!":"With "+(h>f?"Hope":"Fear"),
+ bd:sp(rx?"w":"h",h)+" + "+sp(rx?"w":"f",f)+(md?` ${md>0?"+":"−"} ${Math.abs(md)}`:"")+A.map(e=>" + "+sp("a",e.v)).join("")+D.map(e=>" − "+sp("d",e.v)).join("")}}
 const resHTML=I=>`<div class="res pop"><strong>${I.total}</strong><span>${I.lab}</span></div><div class="bd">${I.bd}</div>`;
 const dcount=p=>{if(p.mode=="dice"){const I=infoD(p);return I.best.length+(I.worst?I.worst.length:0)+(I.rl!=null?1:0)}return 2+(p.a||[]).length+(p.d||[]).length},settleAt=(i,k)=>800+(k>6?90:200)*i,revealAt=k=>settleAt(k-1,k)+250;
 function cardH(p,fin){const I=info(p),v=(s,x)=>fin?x:R(s),g=(k,s,x,w)=>`<div class="g">${dieHTML(k,s,v(s,x),w)}<em style="color:${KIND[k][1]}">${KIND[k][0]}</em></div>`;
- return `<div class="rc" style="--c:${fin?I.c:"#000"}"><button class="cx" title="Close">×</button><small>${p.secret?"🔒 Secret · ":""}${esc(p.name)}</small><div class="dr">${g("h",I.hs,I.h,84)}${g("f",I.fs,I.f,84)}${I.A.map(e=>g("a",e.s,e.v,58)).join("")}${I.D.map(e=>g("d",e.s,e.v,58)).join("")}</div>`+(fin?resHTML(I):`<div class="res wait"><span>Rolling…</span></div>`)+`</div>`}
+ return `<div class="rc" style="--c:${fin?I.c:"#000"}"><button class="cx" title="Close">×</button><small>${p.secret?"🔒 Secret · ":""}${esc(p.name)}</small><div class="dr">${g(I.rx?"w":"h",I.hs,I.h,84)}${g(I.rx?"w":"f",I.fs,I.f,84)}${I.A.map(e=>g("a",e.s,e.v,58)).join("")}${I.D.map(e=>g("d",e.s,e.v,58)).join("")}</div>`+(fin?resHTML(I):`<div class="res wait"><span>Rolling…</span></div>`)+`</div>`}
 const card=(p,fin)=>p.mode=="dice"?cardD(p,fin):cardH(p,fin);
 const poolLbl=a=>SIZES.filter(s=>a.includes(s)).map(s=>{const c=a.filter(x=>x==s).length;return(c>1?c:"")+"d"+s}).join("+");
 function infoD(p){const pool=(p.pool||[]).slice(0,24).map(x=>sz(x)),md=n(p.mod)||0;
