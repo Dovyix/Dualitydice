@@ -22,7 +22,7 @@ body[data-m=l] #roller{display:none}body:not([data-m=l]) #logview{display:none}#
 <div id="tabs"><button data-m="u">Duality</button><button data-m="d">Dice</button><button data-m="l">Log</button></div>
 <div id="roller"><div id="dice"></div><div id="pbtns" class="d-only"></div>
 <div class="mrow"><span class="ml">Modifier</span><button class="cir" id="m1"></button><span id="mod">0</span><button class="cir" id="m2"></button><span class="gap"></span>
-<button class="sq g u-only" id="addA" title="Advantage d6: click to add, right-click to remove"></button><button class="sq r u-only" id="addD" title="Disadvantage d6: click to add, right-click to remove"></button><button class="sq u-only" id="goR" title="Reaction roll: roll duality dice, total only (no Hope/Fear)"></button>
+<button class="sq g u-only" id="addA" title="Advantage d6: click to add, right-click to remove"></button><button class="sq r u-only" id="addD" title="Disadvantage d6: click to add, right-click to remove"></button><button class="sq o u-only" id="goR" title="Reaction roll: toggle, then press Roll (total only, no Hope/Fear)"></button>
 <button class="sq o d-only" id="pw" title="Powerful: roll twice, show the best result"></button>
 <button class="sq o d-only" id="rl" title="Reload: roll an extra d6 (not added); a 1 means Reloaded"></button>
 <button class="sq" id="sec" title="Secret roll (only me)"></button>
@@ -36,14 +36,14 @@ body[data-m=l] #roller{display:none}body:not([data-m=l]) #logview{display:none}#
 const $=id=>document.getElementById(id);
 const PL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',MI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M5 12h14"/></svg>';
 $("m1").innerHTML=MI;$("m2").innerHTML=PL;
-let mode="u",hs=12,fs=12,ex=[],mod=0,pool=[],pmod=0,power=false,reload=false,secret=false,OBR=null,lastU=null,lastD=null,favs=[],to,ls="",lpAt=0,lp;
+let mode="u",hs=12,fs=12,ex=[],mod=0,pool=[],pmod=0,power=false,reload=false,react=false,secret=false,OBR=null,lastU=null,lastD=null,favs=[],to,ls="",lpAt=0,lp;
 $("addA").innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8 2h4v6h6v4h-6v6H8v-6H2V8h6z"/></svg>';$("addD").innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 8h16v4H2z"/></svg>';$("goR").innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M8 1h4v11H8zM8 15h4v4H8z"/></svg>';$("pw").innerHTML=ico("powerful");$("rl").innerHTML=ico("reload");$("again").innerHTML=ico("previous");$("fav").innerHTML=ico("favorite");
 const setSec=()=>{$("sec").innerHTML=ico(secret?"private":"public");$("sec").title=secret?"Secret roll: only you see it (click for public)":"Public roll: everyone sees it (click for secret)"};setSec();
 try{favs=JSON.parse(localStorage.getItem("dh-fav")||"[]")}catch(e){}
 const saveFavs=()=>{try{localStorage.setItem("dh-fav",JSON.stringify(favs))}catch(e){}};
 const cnt=t=>ex.filter(e=>e.t==t).length;
 const fmt=m=>m>0?"+"+m:m<0?"−"+Math.abs(m):"0",sg=m=>m?` ${m>0?"+":"−"}${Math.abs(m)}`:"";
-const cfg=()=>mode=="u"?{m:"u",hs,fs,mod,ex:ex.map(e=>({...e}))}:{m:"d",pool:[...pool],mod:pmod,power,reload};
+const cfg=()=>mode=="u"?{m:"u",hs,fs,mod,react,ex:ex.map(e=>({...e}))}:{m:"d",pool:[...pool],mod:pmod,power,reload};
 const lbl=c=>c.m=="d"?poolLbl(c.pool)+sg(c.mod)+(c.power?" ⚡":"")+(c.reload?" ↻":""):`d${c.hs}/d${c.fs}`+sg(c.mod)+c.ex.map(e=>` ${e.t=="a"?"+":"−"}d${e.s}`).join("");
 const opts=(k,s,main)=>SIZES.map(x=>`<option value="${x}" ${x==s?"selected":""}>${main?"":(k=="a"?"adv ":"dis ")}d${x}</option>`).join("")+(main?"":'<option value="x">remove</option>');
 const col=(k,s,id,w)=>`<div class="col" style="--col:${KIND[k][1]}">${pdie(k,s,w)}<select data-i="${id}">${opts(k,s,k=="h"||k=="f")}</select></div>`;
@@ -54,7 +54,7 @@ function draw(){document.body.dataset.m=mode;document.querySelectorAll("#tabs bu
   $("dice").innerHTML=`<div class="top pool">${N?pool.map(s=>pdie("w",s,w)).join(""):'<div class="empty">Click a die below to add it to the pool<br>(right-click to remove)</div>'}</div>`;
   $("pbtns").innerHTML=SIZES.map(s=>{const c=pool.filter(x=>x==s).length;return `<button class="pb" data-s="${s}" title="d${s}: click to add, right-click to remove">${pdie("w",s,34)}${c?`<span class="bg">${c}</span>`:""}</button>`}).join("");
   $("pw").classList.toggle("on",power);$("rl").classList.toggle("on",reload)}
- $("mod").textContent=fmt(mode=="u"?mod:pmod);$("go").textContent=mode=="u"?"Roll Duality Dice":"Roll the Dice";$("again").disabled=!(mode=="u"?lastU:lastD)}
+ $("goR").classList.toggle("on",react);$("mod").textContent=fmt(mode=="u"?mod:pmod);$("go").textContent=mode=="u"?"Roll Duality Dice":"Roll the Dice";$("again").disabled=!(mode=="u"?lastU:lastD)}
 const drawFavs=()=>{$("favs").innerHTML=favs.map((c,i)=>`<span class="chip"><button data-load="${i}" title="Load">${lbl(c)}</button><button data-del="${i}" title="Delete">×</button></span>`).join("")};
 const drawLog=()=>{const L=logGet();ls=JSON.stringify(L);$("log").innerHTML=L.length?L.map(logItem).join(""):'<div class="empty">No rolls yet</div>'};
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){mode=b.dataset.m;$("note").textContent="";draw()}};
@@ -86,10 +86,10 @@ async function send(p){await obrReady;if(!OBR&&inOBR){$("note").textContent=WARN
   $("note").textContent="Demo mode: inside Owlbear the result pops up bottom-right for everyone (secret rolls only for you)."}}
 const roll=(c,r)=>{const E=c.ex.map(e=>({...e,v:R(e.s)}));return send({h:R(c.hs),f:R(c.fs),hs:c.hs,fs:c.fs,mod:c.mod,a:E.filter(e=>e.t=="a"),d:E.filter(e=>e.t=="d"),reaction:!!r})};
 const rollD=c=>{const mk=()=>c.pool.map(s=>R(s)),rolls=[mk()];if(c.power)rolls.push(mk());return send({mode:"dice",pool:c.pool,rolls,mod:c.mod,power:!!c.power,reload:c.reload?R(6):null})};
-$("go").onclick=()=>{if(mode=="u"){const c=cfg();lastU=c;roll(c);hs=fs=12;ex=[];mod=0}
+$("go").onclick=()=>{if(mode=="u"){const c=cfg();lastU=c;roll(c,react);react=false;hs=fs=12;ex=[];mod=0}
  else{if(!pool.length){$("note").textContent="Add dice to the pool first.";return}const c=cfg();lastD=c;rollD(c);pool=[];pmod=0;power=false;reload=false}draw()};
-$("goR").onclick=()=>{const c=cfg();lastU=c;roll(c,1);hs=fs=12;ex=[];mod=0;draw()};
-$("again").onclick=()=>{if(mode=="u"){if(lastU){hs=lastU.hs;fs=lastU.fs;mod=lastU.mod;ex=lastU.ex.map(e=>({...e}));draw()}}else if(lastD){pool=[...lastD.pool];pmod=lastD.mod;power=!!lastD.power;reload=!!lastD.reload;draw()}};
+$("goR").onclick=()=>{react=!react;draw()};
+$("again").onclick=()=>{if(mode=="u"){if(lastU){hs=lastU.hs;fs=lastU.fs;mod=lastU.mod;react=!!lastU.react;ex=lastU.ex.map(e=>({...e}));draw()}}else if(lastD){pool=[...lastD.pool];pmod=lastD.mod;power=!!lastD.power;reload=!!lastD.reload;draw()}};
 draw();drawFavs();drawLog();setInterval(()=>{if(JSON.stringify(logGet())!=ls)drawLog()},700);
 
 var inOBR=window.self!==window.top,WARN="\u26a0 \u0e40\u0e0a\u0e37\u0e48\u0e2d\u0e21\u0e15\u0e48\u0e2d Owlbear \u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e23\u0e35\u0e40\u0e1f\u0e23\u0e0a\u0e2b\u0e19\u0e49\u0e32 (F5)";
